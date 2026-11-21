@@ -2,8 +2,8 @@ import os
 
 from openai import OpenAI
 
-BASE_URL = os.getenv("LLM_BASE_URL", "https://router.huggingface.co/v1")
-MODEL = os.getenv("LLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
+MODEL = os.getenv("LLM_MODEL", "qwen2.5:7b")
 API_KEY = os.getenv("LLM_API_KEY") or os.getenv("HF_TOKEN") or "none"
 
 client = OpenAI(base_url=BASE_URL, api_key=API_KEY)

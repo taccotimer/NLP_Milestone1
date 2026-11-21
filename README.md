@@ -35,30 +35,32 @@ python scripts/build_index.py   # ~1 min on an M-series Mac
 
 Any OpenAI-compatible endpoint works, configured with three environment variables:
 
-| Variable       | Default                              |
-|----------------|--------------------------------------|
-| `LLM_BASE_URL` | `https://router.huggingface.co/v1`   |
-| `LLM_MODEL`    | `Qwen/Qwen2.5-7B-Instruct`           |
-| `LLM_API_KEY`  | falls back to `HF_TOKEN`             |
+| Variable       | Default                      |
+|----------------|------------------------------|
+| `LLM_BASE_URL` | `http://localhost:11434/v1`  |
+| `LLM_MODEL`    | `qwen2.5:7b`                 |
+| `LLM_API_KEY`  | falls back to `HF_TOKEN`     |
 
-Local and free with [Ollama](https://ollama.com):
+The defaults use a local [Ollama](https://ollama.com) server:
 
 ```bash
 ollama pull qwen2.5:7b
-export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:7b
+ollama serve
 ```
 
-Hugging Face Inference Providers (free monthly credits):
+Hugging Face Inference Providers (used by the Docker image):
 
 ```bash
-export HF_TOKEN=hf_...
+export LLM_BASE_URL=https://router.huggingface.co/v1 LLM_MODEL=Qwen/Qwen2.5-7B-Instruct HF_TOKEN=hf_...
 ```
 
 ## Run
 
 ```bash
-uvicorn app:app --reload
+python app.py                # or: uvicorn app:app --reload
 ```
+
+Then open http://localhost:8000
 
 - `GET /` – web page with an *Ask* and a *Quiz* tab
 - `POST /ask` – `{"question": "Who forged Narsil?", "k": 5, "method": "hybrid"}`

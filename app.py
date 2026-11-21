@@ -1,5 +1,6 @@
 from typing import Literal
 
+import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from openai import OpenAIError
@@ -52,3 +53,7 @@ def quiz_endpoint(topic: str | None = None):
         raise HTTPException(status_code=503, detail=f"Language model not reachable: {error}")
     except ValueError as error:
         raise HTTPException(status_code=502, detail=str(error))
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8000)
