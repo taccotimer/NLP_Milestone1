@@ -8,7 +8,7 @@ quiz generated from the same corpus to test your knowledge.
 1. **Chunking** (`rag/corpus.py`): every wiki section is split into chunks of
    200 words with 40 words overlap. Each chunk keeps the title, section and
    section URL of its article, so it can be cited.
-2. **Retrieval** (`rag/retriever.py`): three methods with the same interface.
+2. **Retrieval** (`rag/retriever.py`): four methods with the same interface.
    - `bm25`: lexical baseline with [bm25s](https://github.com/xhluca/bm25s)
    - `dense`: cosine similarity on `BAAI/bge-small-en-v1.5` embeddings
    - `hybrid`: both rankings merged with reciprocal rank fusion
@@ -24,12 +24,32 @@ quiz generated from the same corpus to test your knowledge.
 
 ## Setup
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python scripts/build_index.py   # ~1 min on an M-series Mac
-```
+Best configuration from the evaluation: **`qwen2.5:7b` via Ollama with the
+`rerank` method**. Both are the defaults.
+
+1. Install Python 3.12 and [Ollama](https://ollama.com) (macOS: `brew install ollama`).
+2. Download the language model (4.7 GB) and start Ollama:
+
+   ```bash
+   ollama pull qwen2.5:7b
+   ollama serve                    # keep this terminal open
+   ```
+
+3. In a second terminal, install the Python packages and build the index:
+
+   ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt   # includes PyTorch, ~1 GB
+   python scripts/build_index.py     # ~1 min on an M-series Mac
+   ```
+
+4. Start the app with `python app.py` and open http://localhost:8000.
+
+The embedding model `BAAI/bge-small-en-v1.5` and the reranker
+`BAAI/bge-reranker-base` are downloaded automatically from Hugging Face on
+first use. For a smaller and faster but less accurate setup use
+`ollama pull qwen2.5:3b` and `export LLM_MODEL=qwen2.5:3b`.
 
 ### Language model
 
@@ -40,13 +60,6 @@ Any OpenAI-compatible endpoint works, configured with three environment variable
 | `LLM_BASE_URL` | `http://localhost:11434/v1`  |
 | `LLM_MODEL`    | `qwen2.5:7b`                 |
 | `LLM_API_KEY`  | falls back to `HF_TOKEN`     |
-
-The defaults use a local [Ollama](https://ollama.com) server:
-
-```bash
-ollama pull qwen2.5:7b
-ollama serve
-```
 
 Hugging Face Inference Providers (used by the Docker image):
 
@@ -63,7 +76,7 @@ python app.py                # or: uvicorn app:app --reload
 Then open http://localhost:8000
 
 - `GET /` – web page with an *Ask* and a *Quiz* tab
-- `POST /ask` – `{"question": "Who forged Narsil?", "k": 5, "method": "hybrid"}`
+- `POST /ask` – `{"question": "Who forged Narsil?", "k": 5, "method": "rerank"}`
   (`method` is one of `bm25`, `dense`, `hybrid`, `rerank`)
   returns `answer`, `refused`, `citations` (title, section, URL, snippet) and
   the `retrieved` passages
