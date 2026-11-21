@@ -116,6 +116,25 @@ is only an approximation (e.g. "The passage does not provide a specific name …
 It mentions Gothmog" counts as correct). *Cites gold page* is stricter: correct
 answers that cite another valid page count as misses.
 
+### Quiz check
+
+`eval/evaluate_quiz.py` generates random quiz questions and asks each one, with
+its options labelled A–D, to the RAG pipeline. If the RAG answer picks the same
+letter as the quiz, the question is probably correct; disagreements are either
+a wrong quiz question or a wrong RAG answer, so read them in
+`eval/outputs/<model>/quiz.jsonl`.
+
+```bash
+python eval/evaluate_quiz.py --n 30
+```
+
+With `qwen2.5:7b`, 26 of 30 questions (0.87) agreed. Of the 4 disagreements,
+at least one quiz question was wrong (*Asfaloth* "crossed the Ford after the
+Nazgûl" instead of escaping with Frodo) and one was confusingly phrased
+(*Corrigan*). Questions that mention "the passage" are rejected and generated
+again, because the prompt rule alone was ignored. Some questions still come
+from real-world pages (e.g. a documentary) that the wiki does not mark as such.
+
 ## Deployment
 
 The `Dockerfile` runs on a Hugging Face Docker Space (port 7860). The index is

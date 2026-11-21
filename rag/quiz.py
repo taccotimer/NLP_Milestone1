@@ -47,12 +47,14 @@ def parse_quiz(text):
         correct = quiz["options"][quiz["answer"]]
     except (ValueError, KeyError, IndexError, TypeError):
         return None
+    if "passage" in quiz["question"].lower():
+        return None
     options = list(quiz["options"])
     random.shuffle(options)
     return {"question": quiz["question"], "options": options, "answer": options.index(correct)}
 
 
-def make_quiz(retriever, topic=None, attempts=3):
+def make_quiz(retriever, topic=None, attempts=5):
     for _ in range(attempts):
         passage = pick_passage(retriever, topic)
         quiz = parse_quiz(chat(SYSTEM_PROMPT, f"Passage from '{passage['title']}':\n{passage['text']}", temperature=0.7))
