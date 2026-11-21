@@ -1,6 +1,26 @@
 # NLP Milestone 1 – RAG over the Lord of the Rings wiki
 
-Question answering with citations over a public Tolkien corpus.
+Question answering with citations over a public Tolkien corpus, plus a random
+quiz generated from the same corpus to test your knowledge.
+
+## How it works
+
+1. **Chunking** (`rag/corpus.py`): every wiki section is split into chunks of
+   200 words with 40 words overlap. Each chunk keeps the title, section and
+   section URL of its article, so it can be cited.
+2. **Retrieval** (`rag/retriever.py`): three methods with the same interface.
+   - `bm25`: lexical baseline with [bm25s](https://github.com/xhluca/bm25s)
+   - `dense`: cosine similarity on `BAAI/bge-small-en-v1.5` embeddings
+   - `hybrid`: both rankings merged with reciprocal rank fusion
+   - `rerank` (default): top 30 dense results rescored by the cross-encoder
+     `BAAI/bge-reranker-base`, which reads question and passage together
+3. **Generation** (`rag/qa.py`): the top passages are numbered `[1]…[k]` and
+   given to the language model. It must cite the passage after every sentence
+   and reply with a fixed refusal sentence when the passages do not contain the
+   answer. An answer without a valid citation is also treated as a refusal.
+4. **Quiz** (`rag/quiz.py`): picks a random canon passage (or one about a
+   topic), asks the model for a multiple-choice question in JSON and returns
+   it together with the source passage.
 
 ## Setup
 
@@ -8,7 +28,98 @@ Question answering with citations over a public Tolkien corpus.
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python scripts/build_index.py   # ~1 min on an M-series Mac
 ```
+
+### Language model
+
+Any OpenAI-compatible endpoint works, configured with three environment variables:
+
+| Variable       | Default                              |
+|----------------|--------------------------------------|
+| `LLM_BASE_URL` | `https://router.huggingface.co/v1`   |
+| `LLM_MODEL`    | `Qwen/Qwen2.5-7B-Instruct`           |
+| `LLM_API_KEY`  | falls back to `HF_TOKEN`             |
+
+Local and free with [Ollama](https://ollama.com):
+
+```bash
+ollama pull qwen2.5:7b
+export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:7b
+```
+
+Hugging Face Inference Providers (free monthly credits):
+
+```bash
+export HF_TOKEN=hf_...
+```
+
+## Run
+
+```bash
+uvicorn app:app --reload
+```
+
+- `GET /` – web page with an *Ask* and a *Quiz* tab
+- `POST /ask` – `{"question": "Who forged Narsil?", "k": 5, "method": "hybrid"}`
+  (`method` is one of `bm25`, `dense`, `hybrid`, `rerank`)
+  returns `answer`, `refused`, `citations` (title, section, URL, snippet) and
+  the `retrieved` passages
+- `GET /quiz?topic=Rohan` – a multiple-choice question with its source
+- `GET /search?q=...&method=bm25` – retrieval only, no language model
+- `GET /docs` – interactive API documentation
+
+## Evaluation
+
+The question set is `eval/questions.jsonl`: 48 answerable questions with a
+hand-checked gold answer and gold wiki page(s), and 28 unanswerable questions.
+The unanswerable ones are out of domain (*"Who won the 2018 FIFA World Cup?"*),
+have a false premise (*"What was the name of Frodo's daughter?"*), or ask for a
+detail the wiki does not give (*"What was the name of Gimli's mother?"*).
+Every answer was checked against the wiki text. Optional `keywords` list the
+strings that count as a correct answer in the automatic check.
+
+```bash
+python eval/evaluate.py         # retrieval only: hit@5 per method
+python eval/evaluate.py --llm   # + refusal rate, false refusals, answer accuracy, latency
+```
+
+Raw model outputs are written to `eval/outputs/<model>/<method>.jsonl` – read them.
+
+Results with Ollama on an M4 Pro (76 questions, k=5):
+
+| Model      | Method | hit@5 | Refusal rate (unanswerable) | False refusals | Answer correct | Cites gold page | Median latency |
+|------------|--------|-------|-----------------------------|----------------|----------------|-----------------|----------------|
+| qwen2.5:3b | bm25   | 0.77  | 0.82                        | 0.25           | 0.58           | 0.44            | 1.0 s          |
+| qwen2.5:3b | dense  | 0.92  | 0.96                        | 0.15           | 0.77           | 0.69            | 0.9 s          |
+| qwen2.5:3b | hybrid | 0.88  | 0.93                        | 0.15           | 0.79           | 0.58            | 0.8 s          |
+| qwen2.5:3b | rerank | 0.98  | 0.93                        | 0.17           | 0.81           | 0.67            | 1.4 s          |
+| qwen2.5:7b | bm25   | 0.77  | 0.96                        | 0.21           | 0.65           | 0.48            | 1.3 s          |
+| qwen2.5:7b | dense  | 0.92  | 0.96                        | 0.10           | 0.88           | 0.75            | 0.5 s          |
+| qwen2.5:7b | hybrid | 0.88  | 1.00                        | 0.08           | 0.85           | 0.69            | 1.2 s          |
+| qwen2.5:7b | rerank | 0.98  | 0.96                        | 0.06           | 0.94           | 0.79            | 2.6 s          |
+
+Refusal works in two stages: if the best dense similarity is below 0.65 the
+question is refused without calling the model; otherwise the model decides
+(it must refuse when the passages do not contain the answer or say it is
+unknown). With 0.65 no answerable question is blocked. A first threshold of
+0.70, chosen on an earlier, smaller question set, blocked two answerable
+questions once harder ones were added. The threshold is still chosen on the
+same questions it is measured on, so new held-out questions are needed for an
+unbiased number.
+
+Latency is the median over all questions, including the ones refused by the
+gate without a model call; it varies a lot between runs. Cost: 0 (local model).
+
+*Answer correct* checks whether a gold keyword appears in the response, which
+is only an approximation (e.g. "The passage does not provide a specific name …
+It mentions Gothmog" counts as correct). *Cites gold page* is stricter: correct
+answers that cite another valid page count as misses.
+
+## Deployment
+
+The `Dockerfile` runs on a Hugging Face Docker Space (port 7860). The index is
+built during the image build. Set `HF_TOKEN` as a Space secret.
 
 ## Data
 
@@ -17,7 +128,11 @@ Corpus: [LOTR Fandom Wiki](https://lotr.fandom.com), licensed under
 `data/raw/fandom.jsonl`: one article per line, split into sections, each with
 its own URL (`…/wiki/Narsil#History`) for citations.
 
-Rebuild it:
+Every `data/raw/<name>.jsonl` without an underscore in its name is indexed, so
+a second source in the same format (e.g. `tolkiengateway.jsonl`) is picked up
+automatically after `python scripts/build_index.py`.
+
+Rebuild the corpus:
 
 ```bash
 python scripts/download.py            # uses cached wikitext if present

@@ -20,3 +20,12 @@ dist/
 data/raw/fandom_wikitext.jsonl
 data/raw/fandom_templates.json
 data/raw/fandom_sample.jsonl
+
+# Search index (rebuilt by scripts/build_index.py)
+data/index/
+
+# Local environment
+.env
+
+# Latest evaluation run (per-model results are in eval/outputs/)
+eval/results.json

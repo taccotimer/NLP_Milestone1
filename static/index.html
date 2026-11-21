@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Middle-earth Q&amp;A</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; background: #f7f3ea; color: #2b2416; }
+  h1 { margin-bottom: 4px; }
+  .tabs button { margin-right: 8px; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #8a7550; background: #fffaf0; border-radius: 6px; cursor: pointer; }
+  button.active, button:hover { background: #e9dcc0; }
+  input { font: inherit; padding: 8px; width: 100%; box-sizing: border-box; border: 1px solid #8a7550; border-radius: 6px; }
+  .row { display: flex; gap: 8px; margin: 16px 0; }
+  .card { background: #fffaf0; border: 1px solid #d8c9a8; border-radius: 8px; padding: 14px; margin-top: 12px; }
+  .source { font-size: 0.9em; margin-top: 8px; }
+  .source p { color: #5a4d33; }
+  .option { display: block; width: 100%; text-align: left; margin-top: 8px; }
+  .correct { background: #cfe8c4 !important; }
+  .wrong { background: #f2c6c0 !important; }
+  .hidden { display: none; }
+  .muted { color: #7a6c50; }
+</style>
+</head>
+<body>
+<h1>Middle-earth Q&amp;A</h1>
+<p class="muted">Answers with citations from the Lord of the Rings Fandom wiki.</p>
+
+<div class="tabs">
+  <button id="tab-ask" class="active" onclick="showTab('ask')">Ask</button>
+  <button id="tab-quiz" onclick="showTab('quiz')">Quiz</button>
+</div>
+
+<section id="ask">
+  <form class="row" onsubmit="askQuestion(event)">
+    <input id="question" placeholder="Who forged the One Ring?">
+    <button>Ask</button>
+  </form>
+  <div id="answer"></div>
+</section>
+
+<section id="quiz" class="hidden">
+  <form class="row" onsubmit="newQuiz(event)">
+    <input id="topic" placeholder="Optional topic, e.g. Rohan">
+    <button>New question</button>
+  </form>
+  <div id="quiz-box"></div>
+  <p id="score" class="muted"></p>
+</section>
+
+<script>
+  let score = { right: 0, total: 0 };
+
+  function showTab(name) {
+    for (const tab of ["ask", "quiz"]) {
+      document.getElementById(tab).classList.toggle("hidden", tab !== name);
+      document.getElementById("tab-" + tab).classList.toggle("active", tab === name);
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function sourceHtml(source, label) {
+    const heading = source.heading ? " - " + escapeHtml(source.heading) : "";
+    return `<div class="source"><a href="${source.url}" target="_blank">${label}${escapeHtml(source.title)}${heading}</a>
+      <p>${escapeHtml(source.snippet)}</p></div>`;
+  }
+
+  async function askQuestion(event) {
+    event.preventDefault();
+    const box = document.getElementById("answer");
+    box.innerHTML = '<p class="muted">Searching the archives of Minas Tirith...</p>';
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: document.getElementById("question").value }),
+    });
+    const data = await response.json();
+    if (!response.ok) { box.innerHTML = `<p>Error: ${escapeHtml(JSON.stringify(data.detail))}</p>`; return; }
+    const sources = data.citations.map(c => sourceHtml(c, `[${c.id}] `)).join("");
+    box.innerHTML = `<div class="card"><p>${escapeHtml(data.answer)}</p>${sources}</div>`;
+  }
+
+  async function newQuiz(event) {
+    event.preventDefault();
+    const box = document.getElementById("quiz-box");
+    box.innerHTML = '<p class="muted">Thinking of a riddle...</p>';
+    const topic = document.getElementById("topic").value;
+    const response = await fetch("/quiz" + (topic ? "?topic=" + encodeURIComponent(topic) : ""));
+    const quiz = await response.json();
+    if (!response.ok) { box.innerHTML = `<p>Error: ${escapeHtml(quiz.detail)}</p>`; return; }
+    const options = quiz.options.map((option, i) =>
+      `<button class="option" data-index="${i}">${escapeHtml(option)}</button>`).join("");
+    box.innerHTML = `<div class="card"><p><b>${escapeHtml(quiz.question)}</b></p>${options}
+      <div id="quiz-source" class="hidden">${sourceHtml(quiz.source, "Source: ")}</div></div>`;
+    box.querySelectorAll(".option").forEach(button => button.onclick = () => checkAnswer(quiz, button));
+  }
+
+  function checkAnswer(quiz, chosen) {
+    const buttons = document.querySelectorAll(".option");
+    if (buttons[0].disabled) return;
+    buttons.forEach(button => {
+      button.disabled = true;
+      if (Number(button.dataset.index) === quiz.answer) button.classList.add("correct");
+    });
+    const isRight = Number(chosen.dataset.index) === quiz.answer;
+    if (!isRight) chosen.classList.add("wrong");
+    score.total += 1;
+    score.right += isRight ? 1 : 0;
+    document.getElementById("score").textContent = `Score: ${score.right} / ${score.total}`;
+    document.getElementById("quiz-source").classList.remove("hidden");
+  }
+</script>
+</body>
+</html>

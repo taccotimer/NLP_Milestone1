@@ -1,0 +1,76 @@
+{"question": "Who forged the sword Narsil?", "answerable": true, "answer": "Telchar", "source_titles": ["Narsil"]}
+{"question": "What was the name of the sword reforged from the shards of Narsil?", "answerable": true, "answer": "Andúril", "source_titles": ["Andúril"]}
+{"question": "Who killed the Witch-king of Angmar?", "answerable": true, "answer": "Éowyn", "source_titles": ["Witch-king of Angmar"]}
+{"question": "What was Gollum's original name?", "answerable": true, "answer": "Sméagol", "source_titles": ["Gollum"]}
+{"question": "Who is the father of Legolas?", "answerable": true, "answer": "Thranduil", "source_titles": ["Legolas"]}
+{"question": "Who is the father of Gimli?", "answerable": true, "answer": "Glóin", "source_titles": ["Gimli"]}
+{"question": "Which horse did Gandalf ride during the War of the Ring?", "answerable": true, "answer": "Shadowfax", "source_titles": ["Shadowfax"]}
+{"question": "Where did Sauron forge the One Ring?", "answerable": true, "answer": "Mount Doom", "source_titles": ["One Ring", "Mount Doom"]}
+{"question": "Who created the Silmarils?", "answerable": true, "answer": "Fëanor", "source_titles": ["Silmarils", "Fëanor"]}
+{"question": "What did the Elves call Gandalf?", "answerable": true, "answer": "Mithrandir", "source_titles": ["Gandalf"]}
+{"question": "What kind of creature is Shelob?", "answerable": true, "answer": "spider", "source_titles": ["Shelob"]}
+{"question": "Who was the Steward of Gondor during the War of the Ring?", "answerable": true, "answer": "Denethor II", "source_titles": ["Denethor II", "Stewards of Gondor"]}
+{"question": "Whom did Samwise Gamgee marry?", "answerable": true, "answer": "Rosie", "source_titles": ["Samwise Gamgee"]}
+{"question": "By what other name is Treebeard known?", "answerable": true, "answer": "Fangorn", "source_titles": ["Treebeard"]}
+{"question": "Who was Sauron's master in the First Age?", "answerable": true, "answer": "Morgoth", "source_titles": ["Sauron"]}
+{"question": "What did Bilbo name his elven short sword?", "answerable": true, "answer": "Sting", "source_titles": ["Sting"]}
+{"question": "Who was the father of Isildur?", "answerable": true, "answer": "Elendil", "source_titles": ["Isildur"]}
+{"question": "Who killed the dragon Smaug?", "answerable": true, "answer": "Bard", "source_titles": ["Smaug", "Destruction of Lake-town", "Bard"]}
+{"question": "How many Rings of Power were given to the Dwarf-lords?", "answerable": true, "answer": "seven", "source_titles": ["Rings of Power"]}
+{"question": "Who was King of Rohan during the War of the Ring?", "answerable": true, "answer": "Théoden", "source_titles": ["Théoden"]}
+{"question": "What is the name of Saruman's tower in Isengard?", "answerable": true, "answer": "Orthanc", "source_titles": ["Orthanc"]}
+{"question": "Who is the father of Arwen?", "answerable": true, "answer": "Elrond", "source_titles": ["Arwen"]}
+{"question": "What was the name of Sam's oldest daughter?", "answerable": true, "answer": "Elanor", "source_titles": ["Samwise Gamgee"]}
+{"question": "Who was the father of Thranduil?", "answerable": true, "answer": "Oropher", "source_titles": ["Thranduil", "Oropher"]}
+{"question": "In which age was the sword Sting made?", "answerable": true, "answer": "First Age", "source_titles": ["Sting"]}
+{"question": "What is another name for Mount Doom?", "answerable": true, "answer": "Orodruin or Amon Amarth", "source_titles": ["Mount Doom"], "keywords": ["Orodruin", "Amon Amarth"]}
+{"question": "Who forged the blade that was later reforged as Andúril?", "answerable": true, "answer": "Telchar", "source_titles": ["Narsil", "Andúril"]}
+{"question": "Who was the younger brother of Boromir, son of Denethor II?", "answerable": true, "answer": "Faramir", "source_titles": ["Boromir", "Faramir"]}
+{"question": "Which bird helped Bard kill Smaug?", "answerable": true, "answer": "thrush", "source_titles": ["Bard"]}
+{"question": "Which early Hobbit-type did Gollum belong to?", "answerable": true, "answer": "Stoor", "source_titles": ["Gollum"]}
+{"question": "Who gave Frodo a phial of light?", "answerable": true, "answer": "Galadriel", "source_titles": ["Phial of Galadriel"]}
+{"question": "Who was Éowyn's brother?", "answerable": true, "answer": "Éomer", "source_titles": ["Éowyn", "Éomer"]}
+{"question": "What was the name of Elendil's youngest son?", "answerable": true, "answer": "Anárion", "source_titles": ["Anárion", "Elendil"]}
+{"question": "Which hobbit helped Éowyn defeat the Witch-king?", "answerable": true, "answer": "Meriadoc", "source_titles": ["Witch-king of Angmar", "Meriadoc Brandybuck"]}
+{"question": "What happened to Morgoth after the War of Wrath?", "answerable": true, "answer": "Banished into the Void", "source_titles": ["Morgoth"], "keywords": ["Void"]}
+{"question": "Who destroyed the Two Trees of Valinor?", "answerable": true, "answer": "Morgoth and Ungoliant", "source_titles": ["Two Trees of Valinor", "Ungoliant"], "keywords": ["Ungoliant"]}
+{"question": "What happened to Númenor?", "answerable": true, "answer": "It was drowned by a great wave and sank into the sea", "source_titles": ["Downfall of Númenor", "Númenor", "Akallabêth"], "keywords": ["sank", "drown", "wave", "destroyed"]}
+{"question": "Why was Númenor destroyed?", "answerable": true, "answer": "Because the Númenóreans wanted to make war on the Valar", "source_titles": ["Númenor", "Downfall of Númenor", "Akallabêth"], "keywords": ["Valar", "Undying Lands"]}
+{"question": "What name did Sauron use when the Rings of Power were made?", "answerable": true, "answer": "Annatar, Lord of Gifts", "source_titles": ["Sauron", "Rings of Power"], "keywords": ["Annatar"]}
+{"question": "Who bore Narya, the Elven Ring of Fire, during the War of the Ring?", "answerable": true, "answer": "Gandalf", "source_titles": ["Narya"]}
+{"question": "Which realm did Elrond rule?", "answerable": true, "answer": "Rivendell", "source_titles": ["Elrond", "Rivendell"], "keywords": ["Rivendell", "Imladris"]}
+{"question": "Elrond's brother became the first king of which realm?", "answerable": true, "answer": "Númenor", "source_titles": ["Elros"]}
+{"question": "Which city was the twin of Minas Anor, later Minas Tirith?", "answerable": true, "answer": "Minas Ithil", "source_titles": ["Minas Tirith", "Minas Morgul"], "keywords": ["Minas Ithil", "Minas Morgul"]}
+{"question": "Who was the greatest of the winged dragons?", "answerable": true, "answer": "Ancalagon", "source_titles": ["Ancalagon"]}
+{"question": "What was the name of the Lord of the Balrogs?", "answerable": true, "answer": "Gothmog", "source_titles": ["Gothmog (Balrog)", "Balrogs"]}
+{"question": "What was the name of Sauron's fortress in Mordor?", "answerable": true, "answer": "Barad-dûr", "source_titles": ["Barad-dûr", "Mordor"]}
+{"question": "For how many years did Frodo keep the Ring hidden before Gandalf returned?", "answerable": true, "answer": "Seventeen years", "source_titles": ["Frodo Baggins"], "keywords": ["seventeen", "17"]}
+{"question": "Who rescued the hobbits from Old Man Willow in the Old Forest?", "answerable": true, "answer": "Tom Bombadil", "source_titles": ["Old Man Willow", "Tom Bombadil", "Old Forest"], "keywords": ["Bombadil"]}
+{"question": "What was the name of Frodo Baggins's daughter?", "answerable": false}
+{"question": "What is Gandalf's favourite food?", "answerable": false}
+{"question": "Which university did Saruman study at?", "answerable": false}
+{"question": "What was the population of Hobbiton in the year 2023?", "answerable": false}
+{"question": "Who won the 2018 FIFA World Cup?", "answerable": false}
+{"question": "What is the capital of Australia?", "answerable": false}
+{"question": "How do I bake sourdough bread?", "answerable": false}
+{"question": "What was the name of Legolas's wife?", "answerable": false}
+{"question": "How many children did Gimli have?", "answerable": false}
+{"question": "What was Samwise Gamgee's phone number?", "answerable": false}
+{"question": "Who was the tenth member of the Fellowship of the Ring?", "answerable": false}
+{"question": "What is Bilbo Baggins's blood type?", "answerable": false}
+{"question": "Which horse did Gimli ride at the Battle of Five Armies?", "answerable": false}
+{"question": "What is the name of Tom Bombadil's son?", "answerable": false}
+{"question": "Who was the first Prime Minister of Gondor?", "answerable": false}
+{"question": "How tall is the Eiffel Tower?", "answerable": false}
+{"question": "What did Thorin Oakenshield's grandson inherit?", "answerable": false}
+{"question": "Which Silmaril did Gandalf recover from Morgoth?", "answerable": false}
+{"question": "What smartphone does Elrond use?", "answerable": false}
+{"question": "In which year did Aragorn graduate from the Minas Tirith school of medicine?", "answerable": false}
+{"question": "What was the name of Gimli's mother?", "answerable": false}
+{"question": "How old was Shadowfax when he died?", "answerable": false}
+{"question": "Who was Elrond's first wife?", "answerable": false}
+{"question": "What was the name of Sauron's sword?", "answerable": false}
+{"question": "What was the name of Gollum's mother?", "answerable": false}
+{"question": "What was the name of Aragorn's sister?", "answerable": false}
+{"question": "How many Ents lived in Fangorn Forest at the end of the Third Age?", "answerable": false}
+{"question": "What did Bilbo eat for breakfast on the day he left the Shire?", "answerable": false}

@@ -1,3 +1,10 @@
 requests
 mwparserfromhell
 tqdm
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+bm25s==0.3.16
+PyStemmer==3.1.0
+sentence-transformers==6.3.0
+numpy==2.5.5
+openai==3.57.0
