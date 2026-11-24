@@ -29,3 +29,8 @@ data/index/
 
 # Latest evaluation run (per-model results are in eval/outputs/)
 eval/results.json
+
+# Tolkien Gateway scrape (recreate with scrape_tolkien_gateway.py)
+data/tolkien_gateway/
+
+tests/*
