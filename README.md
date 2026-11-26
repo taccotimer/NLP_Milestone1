@@ -157,47 +157,14 @@ built during the image build. Set `HF_TOKEN` as a Space secret.
 
 ## Data
 
-Corpus: [LOTR Fandom Wiki](https://lotr.fandom.com), licensed under
-[CC BY-SA 3.0](https://www.fandom.com/licensing). The cleaned corpus is in
-`data/raw/fandom.jsonl`: one article per line, split into sections, each with
-its own URL (`…/wiki/Narsil#History`) for citations.
+The corpus comes from two wikis and is stored in `data/raw/`:
 
-Every `data/raw/<name>.jsonl` without an underscore in its name is indexed, so
-a second source in the same format (e.g. `tolkiengateway.jsonl`) is picked up
-automatically after `python scripts/build_index.py`.
+- [LOTR Fandom Wiki](https://lotr.fandom.com) ([CC BY-SA 3.0](https://www.fandom.com/licensing)): `data/raw/fandom.jsonl`
+- [Tolkien Gateway](https://tolkiengateway.net) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): `data/raw/tolkiengateway_off.jsonl`
 
-Rebuild the corpus:
+Each line is one article, split into sections, each with its own URL
+(`…/wiki/Narsil#History`) for citations.
 
-```bash
-python scripts/download.py            # uses cached wikitext if present
-python scripts/download.py --refresh  # re-download from the wiki API
-python scripts/download.py --limit 100  # quick test -> fandom_sample.jsonl
-```
-
-Optional: Tolkien Gateway (CC BY-SA 4.0) blocks automated access. Export pages
-manually via `https://tolkiengateway.net/wiki/Special:Export`, then run
-`python scripts/download.py --skip-fandom --tg-dump path/to/export.xml`.
-
-### Tolkien Gateway scraper
-
-`scripts/scrape_tolkien_gateway.py` downloads all ~13,700 Tolkien Gateway articles through
-the MediaWiki API (one request per second, resumable, ~10 minutes) and writes
-chunks with section URLs and book/chapter sources to `data/tolkien_gateway/`:
-
-```bash
-python scripts/scrape_tolkien_gateway.py all --contact you@example.com
-python scripts/scrape_tolkien_gateway.py fetch --limit 200   # quick test
-```
-
-The last step (`corpus`, also part of `all`) writes `data/raw/tolkiengateway.jsonl`
-in the same format as `fandom.jsonl`, so `python scripts/build_index.py` indexes it
-next to the Fandom corpus. Re-create it from the downloaded pages without network
-access with `python scripts/scrape_tolkien_gateway.py corpus`. Like the Fandom export it
-leaves out adaptation, early-draft ("Other versions of the legendarium") and trivia
-sections, adds the infobox as a "Key facts" section, sets `non_canon` for subjects
-that only appear in adaptations and `real_world` for pages about books, people,
-films, games and music. Each section also lists its book/chapter `sources`.
-
-If the wiki's firewall answers with HTTP 403, the script pauses and retries; if
-it keeps refusing, it stops and the same command resumes later.
-Tests: `python -m unittest discover -s tests`.
+Every `data/raw/<name>.jsonl` without an underscore in its name is indexed by
+`python scripts/build_index.py`. To include Tolkien Gateway, rename
+`tolkiengateway_off.jsonl` to `tolkiengateway.jsonl`.
