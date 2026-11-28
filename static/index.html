@@ -29,6 +29,7 @@
 <div class="tabs">
   <button id="tab-ask" class="active" onclick="showTab('ask')">Ask</button>
   <button id="tab-quiz" onclick="showTab('quiz')">Quiz</button>
+  <button id="tab-leaderboard" onclick="showTab('leaderboard'); loadCSV();">Leaderboard</button>
 </div>
 
 <section id="ask">
@@ -40,6 +41,9 @@
 </section>
 
 <section id="quiz" class="hidden">
+  <div class="row">
+    <input id="name" placeholder="Enter your name" maxlength="30">
+  </div>
   <form class="row" onsubmit="newQuiz(event)">
     <input id="topic" placeholder="Optional topic, e.g. Rohan">
     <button>New question</button>
@@ -48,14 +52,55 @@
   <p id="score" class="muted"></p>
 </section>
 
+<section id="leaderboard" class="hidden">
+  <div id="leaderboard-box">
+    <div class="card">
+    1. Anna 120 Points
+  </div>
+  </div>
+</section>
+
 <script>
-  let score = { right: 0, total: 0 };
+  let score = { right: 0, total: 0, points: 0 };
 
   function showTab(name) {
-    for (const tab of ["ask", "quiz"]) {
+    for (const tab of ["ask", "quiz", "leaderboard"]) {
       document.getElementById(tab).classList.toggle("hidden", tab !== name);
       document.getElementById("tab-" + tab).classList.toggle("active", tab === name);
     }
+  }
+
+
+  function loadCSV(){
+    const leaderboard = document.getElementById("leaderboard-box");
+    leaderboard.innerHTML = ""
+
+    fetch("/leaderboard")
+    .then(response => response.json())
+    .then(entries => {
+      let rank = 0;
+      let prevScore = null;
+
+      entries.forEach((entry, index) => {
+        if (entry.score !== prevScore) {
+          rank = index +1;
+          prevScore = entry.score;
+        }
+        const box = document.createElement("div");
+        box.classList.add("card");
+        box.innerText = rank + ". " + entry.name + ": " + entry.score + " Points";
+        leaderboard.appendChild(box);
+      });
+     });
+  }
+
+  function addToCSV(points){
+    const name = document.getElementById("name").value.trim() || "Anonymous";
+    return fetch("/save", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ name: name, score: points })
+    });
   }
 
   function escapeHtml(text) {
@@ -108,7 +153,15 @@
       if (Number(button.dataset.index) === quiz.answer) button.classList.add("correct");
     });
     const isRight = Number(chosen.dataset.index) === quiz.answer;
-    if (!isRight) chosen.classList.add("wrong");
+    if (!isRight) {
+      chosen.classList.add("wrong");
+      if (score.points > 0){
+        addToCSV(score.points);
+        score.points = 0;
+      }
+      } else {
+      score.points += 100;
+      }
     score.total += 1;
     score.right += isRight ? 1 : 0;
     document.getElementById("score").textContent = `Score: ${score.right} / ${score.total}`;

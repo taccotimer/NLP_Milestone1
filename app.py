@@ -1,10 +1,12 @@
 from typing import Literal
 
 import uvicorn
+import csv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from openai import OpenAIError
 from pydantic import BaseModel, Field
+from starlette.staticfiles import StaticFiles
 
 from rag.qa import ask
 from rag.quiz import make_quiz
@@ -20,6 +22,10 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, examples=["Who forged the One Ring?"])
     k: int = Field(default=5, ge=1, le=10)
     method: Method = "rerank"
+
+class Score(BaseModel):
+    name: str
+    score: int
 
 
 @app.get("/")
@@ -53,6 +59,26 @@ def quiz_endpoint(topic: str | None = None):
         raise HTTPException(status_code=503, detail=f"Language model not reachable: {error}")
     except ValueError as error:
         raise HTTPException(status_code=502, detail=str(error))
+
+@app.get("/leaderboard")
+def leaderboard_endpoint():
+    entries = []
+    try:
+        with open("static/leaderboard.csv", newline="", encoding="utf-8") as f:
+            for row in csv.reader(f):
+                if len(row) >= 2:
+                    entries.append({"name": row[0], "score": int(row[1])})
+    except FileNotFoundError:
+        pass
+    entries.sort(key= lambda x: x["score"], reverse=True)
+    return entries
+
+@app.post("/save")
+def save_endpoint(entry: Score):
+    name = entry.name.replace("\n", " ").replace("\r", " ").replace(",", " ").strip()[:30]
+    with open("static/leaderboard.csv", "a", newline="", encoding="utf-8") as f:
+        csvwriter = csv.writer(f).writerow([name, entry.score])
+    return {"status": "ok"}
 
 
 if __name__ == "__main__":
