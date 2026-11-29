@@ -62,6 +62,7 @@
 
 <script>
   let score = { right: 0, total: 0, points: 0 };
+  const asked = { titles: [], questions: new Set() };  // so questions do not repeat
 
   function showTab(name) {
     for (const tab of ["ask", "quiz", "leaderboard"]) {
@@ -135,9 +136,18 @@
     const box = document.getElementById("quiz-box");
     box.innerHTML = '<p class="muted">Thinking of a riddle...</p>';
     const topic = document.getElementById("topic").value;
-    const response = await fetch("/quiz" + (topic ? "?topic=" + encodeURIComponent(topic) : ""));
-    const quiz = await response.json();
+    let response, quiz;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const params = new URLSearchParams();
+      if (topic) params.append("topic", topic);
+      asked.titles.slice(-50).forEach(title => params.append("exclude", title));
+      response = await fetch("/quiz?" + params);
+      quiz = await response.json();
+      if (!response.ok || !asked.questions.has(quiz.question.trim().toLowerCase())) break;
+    }
     if (!response.ok) { box.innerHTML = `<p>Error: ${escapeHtml(quiz.detail)}</p>`; return; }
+    asked.titles.push(quiz.source.title);
+    asked.questions.add(quiz.question.trim().toLowerCase());
     const options = quiz.options.map((option, i) =>
       `<button class="option" data-index="${i}">${escapeHtml(option)}</button>`).join("");
     box.innerHTML = `<div class="card"><p><b>${escapeHtml(quiz.question)}</b></p>${options}
@@ -155,16 +165,14 @@
     const isRight = Number(chosen.dataset.index) === quiz.answer;
     if (!isRight) {
       chosen.classList.add("wrong");
-      if (score.points > 0){
-        addToCSV(score.points);
-        score.points = 0;
-      }
-      } else {
+      score.points = 0;  // the streak ends; its best value is already saved
+    } else {
       score.points += 100;
-      }
+      addToCSV(score.points);  // the server keeps each name's best score
+    }
     score.total += 1;
     score.right += isRight ? 1 : 0;
-    document.getElementById("score").textContent = `Score: ${score.right} / ${score.total}`;
+    document.getElementById("score").textContent = `Score: ${score.right} / ${score.total} · Streak: ${score.points} points`;
     document.getElementById("quiz-source").classList.remove("hidden");
   }
 </script>

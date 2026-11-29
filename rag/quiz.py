@@ -27,15 +27,25 @@ def is_good_passage(chunk):
     )
 
 
-def pick_passage(retriever, topic=None):
+def title_key(title):
+    """Same subject on both wikis: "The One Ring" and "One Ring" share a key."""
+    key = title.casefold().strip()
+    return key[4:] if key.startswith("the ") else key
+
+
+def pick_passage(retriever, topic=None, exclude=frozenset()):
+    def fresh(chunk):
+        return is_good_passage(chunk) and title_key(chunk["title"]) not in exclude
+
     if topic:
-        candidates = [hit for hit in retriever.search(topic, k=10) if is_good_passage(hit)]
+        candidates = [hit for hit in retriever.search(topic, k=30) if fresh(hit)]
         if candidates:
             return random.choice(candidates)
-    while True:
+    for _ in range(100_000):
         chunk = random.choice(retriever.chunks)
-        if is_good_passage(chunk):
+        if fresh(chunk):
             return chunk
+    raise ValueError("No new quiz passage found.")
 
 
 def parse_quiz(text):
@@ -54,9 +64,11 @@ def parse_quiz(text):
     return {"question": quiz["question"], "options": options, "answer": options.index(correct)}
 
 
-def make_quiz(retriever, topic=None, attempts=5):
+def make_quiz(retriever, topic=None, attempts=5, exclude=()):
+    """exclude: titles already asked in this session, so subjects do not repeat."""
+    exclude = {title_key(title) for title in exclude}
     for _ in range(attempts):
-        passage = pick_passage(retriever, topic)
+        passage = pick_passage(retriever, topic, exclude)
         quiz = parse_quiz(chat(SYSTEM_PROMPT, f"Passage from '{passage['title']}':\n{passage['text']}", temperature=0.7))
         if quiz:
             source = {"title": passage["title"], "heading": passage["heading"], "url": passage["url"], "snippet": passage["text"]}
