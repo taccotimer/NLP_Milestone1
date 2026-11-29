@@ -1,6 +1,0 @@
-.venv
-.git
-data/index
-data/raw/fandom_wikitext.jsonl
-data/raw/fandom_templates.json
-eval/outputs
