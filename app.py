@@ -10,6 +10,8 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 from starlette.staticfiles import StaticFiles
 
+from rag.cards import CardMaker
+from rag.daily import DailyChallenge, today
 from rag.qa import ask
 from rag.quiz import make_quiz
 from rag.retriever import Retriever
@@ -20,6 +22,13 @@ app = FastAPI(title="Lord of the Rings RAG")
 retriever = Retriever()
 LEADERBOARD = "static/leaderboard.csv"
 leaderboard_lock = threading.Lock()
+daily = DailyChallenge(retriever)
+daily.questions(today())  # start generating today's challenge in the background
+cards = CardMaker(retriever)  # EXPERIMENTAL
+
+
+def clean_name(name):
+    return " ".join(name.replace(",", " ").split())[:30]
 
 
 class AskRequest(BaseModel):
@@ -30,6 +39,13 @@ class AskRequest(BaseModel):
 class Score(BaseModel):
     name: str
     score: int
+
+
+class DailyAnswer(BaseModel):
+    name: str
+    day: str
+    index: int
+    choice: int
 
 
 @app.get("/")
@@ -90,7 +106,7 @@ def leaderboard_endpoint():
 @app.post("/save")
 def save_endpoint(entry: Score):
     """Called after every correct answer with the current streak; keeps each player's best."""
-    name = " ".join(entry.name.replace(",", " ").split())[:30] or "Anonymous"
+    name = clean_name(entry.name) or "Anonymous"
     with leaderboard_lock:
         best = read_leaderboard()
         if entry.score <= best.get(name, 0):
@@ -99,6 +115,43 @@ def save_endpoint(entry: Score):
         with open(LEADERBOARD, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerows(best.items())
     return {"status": "ok", "best": entry.score}
+
+
+@app.get("/card")
+def card_endpoint(name: str = Query(min_length=2, max_length=80)):
+    """EXPERIMENTAL: a character card with facts the language model took from the wiki."""
+    try:
+        return cards.card(name)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except OpenAIError as error:
+        raise HTTPException(status_code=503, detail=f"Language model not reachable: {error}")
+    except ValueError as error:
+        raise HTTPException(status_code=502, detail=str(error))
+
+
+@app.get("/daily")
+def daily_endpoint(name: str = ""):
+    """Today's questions without answers; {"ready": false} while they are generated."""
+    return daily.public(today(), clean_name(name))
+
+
+@app.post("/daily/answer")
+def daily_answer_endpoint(entry: DailyAnswer):
+    name = clean_name(entry.name)
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter your name first.")
+    if entry.day != today():
+        raise HTTPException(status_code=409, detail="A new daily challenge has started. Reload the page.")
+    try:
+        return daily.answer(entry.day, name, entry.index, entry.choice)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+
+
+@app.get("/leaderboard/daily")
+def daily_leaderboard_endpoint():
+    return daily.leaderboard(today())
 
 
 if __name__ == "__main__":

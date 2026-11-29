@@ -34,3 +34,6 @@ eval/results.json
 data/tolkien_gateway/
 
 tests/*
+
+# Daily challenge questions and answers (generated at runtime)
+data/daily/

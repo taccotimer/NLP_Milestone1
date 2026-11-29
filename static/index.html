@@ -4,12 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Middle-earth Q&amp;A</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='none' stroke='%23d4a017' stroke-width='14'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap" rel="stylesheet">
 <style>
-  body { font-family: Georgia, serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; background: #f7f3ea; color: #2b2416; }
-  h1 { margin-bottom: 4px; }
-  .tabs button { margin-right: 8px; }
+  body { font-family: Georgia, serif; max-width: 1080px; margin: 0 auto; padding: 24px 16px; color: #2b2416;
+         background: #f7f3ea radial-gradient(circle at center, #fbf6ea 0%, #efe3c6 100%) fixed; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px; align-items: start; }
+  aside { position: sticky; top: 16px; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } aside { position: static; } }
+  h1 { margin: 0 0 4px; }
+  h1, h2, .tabs button { font-family: "Cinzel", Georgia, serif; letter-spacing: .03em; }
+  h2 { font-size: 1.05em; margin: 0 0 6px; }
+  h1::before {
+    content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em;
+    border: .14em solid #d4a017; border-radius: 50%; vertical-align: -.05em;
+    box-shadow: 0 0 6px #f5c542, inset 0 0 4px #f5c542;
+  }
+  .loading::before {
+    content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em;
+    border: .14em solid #d4a017; border-top-color: transparent; border-radius: 50%;
+    vertical-align: -.1em; animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
   button { font: inherit; padding: 8px 14px; border: 1px solid #8a7550; background: #fffaf0; border-radius: 6px; cursor: pointer; }
   button.active, button:hover { background: #e9dcc0; }
+  button:disabled { cursor: default; }
   input { font: inherit; padding: 8px; width: 100%; box-sizing: border-box; border: 1px solid #8a7550; border-radius: 6px; }
   .row { display: flex; gap: 8px; margin: 16px 0; }
   .card { background: #fffaf0; border: 1px solid #d8c9a8; border-radius: 8px; padding: 14px; margin-top: 12px; }
@@ -20,88 +40,100 @@
   .wrong { background: #f2c6c0 !important; }
   .hidden { display: none; }
   .muted { color: #7a6c50; }
+  aside .card:first-child { margin-top: 0; }
+  .board-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dotted #d8c9a8; }
+  .board-row:last-child { border-bottom: none; }
+  .board-row.me { font-weight: bold; }
+  .facts { border-collapse: collapse; margin: 8px 0; }
+  .facts th { text-align: left; font-weight: normal; color: #5a4d33; padding: 4px 14px 4px 0; vertical-align: top; white-space: nowrap; }
+  .facts td { padding: 4px 0; }
+  details summary { cursor: pointer; margin-top: 8px; }
 </style>
 </head>
 <body>
-<h1>Middle-earth Q&amp;A</h1>
-<p class="muted">Answers with citations from the Lord of the Rings Fandom wiki.</p>
+<div class="layout">
+<main>
+  <h1>Middle-earth Q&amp;A</h1>
+  <p class="muted">Answers with citations from the Lord of the Rings wikis.</p>
 
-<div class="tabs">
-  <button id="tab-ask" class="active" onclick="showTab('ask')">Ask</button>
-  <button id="tab-quiz" onclick="showTab('quiz')">Quiz</button>
-  <button id="tab-leaderboard" onclick="showTab('leaderboard'); loadCSV();">Leaderboard</button>
+  <div class="tabs">
+    <button id="tab-ask" class="active" onclick="showTab('ask')">Ask</button>
+    <button id="tab-quiz" onclick="showTab('quiz')">Quiz</button>
+    <button id="tab-daily" onclick="showTab('daily')">Daily challenge</button>
+    <button id="tab-characters" onclick="showTab('characters')">Characters</button>
+  </div>
+
+  <section id="ask">
+    <form class="row" onsubmit="askQuestion(event)">
+      <input id="question" placeholder="Who forged the One Ring?">
+      <button>Ask</button>
+    </form>
+    <div id="answer"></div>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <form class="row" onsubmit="newQuiz(event)">
+      <input id="topic" placeholder="Optional topic, e.g. Rohan">
+      <button>New question</button>
+    </form>
+    <div id="quiz-box"></div>
+    <p id="score" class="muted"></p>
+  </section>
+
+  <section id="daily" class="hidden">
+    <p class="muted">Ten questions, the same for everyone today. Only your first answer counts: 100 points each.</p>
+    <div id="daily-box"></div>
+  </section>
+
+  <section id="characters" class="hidden">
+    <form class="row" onsubmit="showCard(event)">
+      <input id="character" placeholder="A character, e.g. Galadriel">
+      <button>Show card</button>
+    </form>
+    <div id="card-box"></div>
+  </section>
+</main>
+
+<aside>
+  <div class="card">
+    <h2>Your name</h2>
+    <input id="name" placeholder="Enter your name" maxlength="30" onchange="nameChanged()">
+  </div>
+  <div class="card">
+    <h2>Today's challenge</h2>
+    <div id="daily-board"></div>
+  </div>
+  <div class="card">
+    <h2>Best streaks</h2>
+    <div id="streak-board"></div>
+  </div>
+</aside>
 </div>
-
-<section id="ask">
-  <form class="row" onsubmit="askQuestion(event)">
-    <input id="question" placeholder="Who forged the One Ring?">
-    <button>Ask</button>
-  </form>
-  <div id="answer"></div>
-</section>
-
-<section id="quiz" class="hidden">
-  <div class="row">
-    <input id="name" placeholder="Enter your name" maxlength="30">
-  </div>
-  <form class="row" onsubmit="newQuiz(event)">
-    <input id="topic" placeholder="Optional topic, e.g. Rohan">
-    <button>New question</button>
-  </form>
-  <div id="quiz-box"></div>
-  <p id="score" class="muted"></p>
-</section>
-
-<section id="leaderboard" class="hidden">
-  <div id="leaderboard-box">
-    <div class="card">
-    1. Anna 120 Points
-  </div>
-  </div>
-</section>
 
 <script>
   let score = { right: 0, total: 0, points: 0 };
   const asked = { titles: [], questions: new Set() };  // so questions do not repeat
+  let currentTab = "ask";
+  let daily = null;  // {day, questions, answered} for the current name
 
   function showTab(name) {
-    for (const tab of ["ask", "quiz", "leaderboard"]) {
+    currentTab = name;
+    for (const tab of ["ask", "quiz", "daily", "characters"]) {
       document.getElementById(tab).classList.toggle("hidden", tab !== name);
       document.getElementById("tab-" + tab).classList.toggle("active", tab === name);
     }
+    if (name === "daily") loadDaily();
   }
 
-
-  function loadCSV(){
-    const leaderboard = document.getElementById("leaderboard-box");
-    leaderboard.innerHTML = ""
-
-    fetch("/leaderboard")
-    .then(response => response.json())
-    .then(entries => {
-      let rank = 0;
-      let prevScore = null;
-
-      entries.forEach((entry, index) => {
-        if (entry.score !== prevScore) {
-          rank = index +1;
-          prevScore = entry.score;
-        }
-        const box = document.createElement("div");
-        box.classList.add("card");
-        box.innerText = rank + ". " + entry.name + ": " + entry.score + " Points";
-        leaderboard.appendChild(box);
-      });
-     });
+  function playerName() {
+    return document.getElementById("name").value.trim();
   }
 
-  function addToCSV(points){
-    const name = document.getElementById("name").value.trim() || "Anonymous";
-    return fetch("/save", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ name: name, score: points })
-    });
+  function nameChanged() {
+    try { localStorage.setItem("player-name", playerName()); } catch (e) {}
+    daily = null;
+    if (currentTab === "daily") loadDaily();
+    loadLeaderboards();
   }
 
   function escapeHtml(text) {
@@ -116,10 +148,39 @@
       <p>${escapeHtml(source.snippet)}</p></div>`;
   }
 
+  // ---- Leaderboards (right column) ----
+
+  function renderBoard(id, entries, emptyText) {
+    const board = document.getElementById(id);
+    if (!entries.length) { board.innerHTML = `<p class="muted">${emptyText}</p>`; return; }
+    board.innerHTML = "";
+    let rank = 0, previous = null;
+    entries.slice(0, 10).forEach((entry, index) => {
+      if (entry.score !== previous) { rank = index + 1; previous = entry.score; }
+      const row = document.createElement("div");
+      row.className = "board-row" + (entry.name === playerName() ? " me" : "");
+      row.innerHTML = `<span>${rank}. ${escapeHtml(entry.name)}</span><span>${entry.score}</span>`;
+      board.appendChild(row);
+    });
+  }
+
+  async function loadLeaderboards() {
+    try {
+      const [today, streaks] = await Promise.all([
+        fetch("/leaderboard/daily").then(r => r.json()),
+        fetch("/leaderboard").then(r => r.json()),
+      ]);
+      renderBoard("daily-board", today, "No one has played today yet.");
+      renderBoard("streak-board", streaks, "No scores yet.");
+    } catch (e) { /* server restarting; the next refresh tries again */ }
+  }
+
+  // ---- Ask ----
+
   async function askQuestion(event) {
     event.preventDefault();
     const box = document.getElementById("answer");
-    box.innerHTML = '<p class="muted">Searching the archives of Minas Tirith...</p>';
+    box.innerHTML = '<p class="muted loading">Searching the archives of Minas Tirith...</p>';
     const response = await fetch("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -131,10 +192,20 @@
     box.innerHTML = `<div class="card"><p>${escapeHtml(data.answer)}</p>${sources}</div>`;
   }
 
+  // ---- Quiz (random questions, best streak) ----
+
+  function saveStreak(points) {
+    return fetch("/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: playerName() || "Anonymous", score: points }),
+    }).then(loadLeaderboards);
+  }
+
   async function newQuiz(event) {
     event.preventDefault();
     const box = document.getElementById("quiz-box");
-    box.innerHTML = '<p class="muted">Thinking of a riddle...</p>';
+    box.innerHTML = '<p class="muted loading">Thinking of a riddle...</p>';
     const topic = document.getElementById("topic").value;
     let response, quiz;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -156,7 +227,7 @@
   }
 
   function checkAnswer(quiz, chosen) {
-    const buttons = document.querySelectorAll(".option");
+    const buttons = document.querySelectorAll("#quiz-box .option");
     if (buttons[0].disabled) return;
     buttons.forEach(button => {
       button.disabled = true;
@@ -168,13 +239,108 @@
       score.points = 0;  // the streak ends; its best value is already saved
     } else {
       score.points += 100;
-      addToCSV(score.points);  // the server keeps each name's best score
+      saveStreak(score.points);  // the server keeps each name's best score
     }
     score.total += 1;
     score.right += isRight ? 1 : 0;
     document.getElementById("score").textContent = `Score: ${score.right} / ${score.total} · Streak: ${score.points} points`;
     document.getElementById("quiz-source").classList.remove("hidden");
   }
+
+  // ---- Daily challenge ----
+
+  async function loadDaily() {
+    const box = document.getElementById("daily-box");
+    const name = playerName();
+    if (!name) { box.innerHTML = '<div class="card"><p>Enter your name on the right to play.</p></div>'; return; }
+    if (daily) { showDailyQuestion(); return; }
+    box.innerHTML = '<p class="muted loading">Forging today\'s challenge... (the first visitor of the day waits about a minute)</p>';
+    try {
+      const data = await fetch("/daily?name=" + encodeURIComponent(name)).then(r => r.json());
+      if (!data.ready) {
+        if (data.error) box.innerHTML += `<p class="muted">Last attempt failed: ${escapeHtml(data.error)} Trying again...</p>`;
+        setTimeout(() => { if (currentTab === "daily" && !daily) loadDaily(); }, 4000);
+        return;
+      }
+      if (name === playerName()) { daily = data; showDailyQuestion(); }
+    } catch (e) {
+      box.innerHTML = `<p>Error: ${escapeHtml(String(e))}</p>`;
+    }
+  }
+
+  function dailyPoints() {
+    return 100 * Object.values(daily.answered).filter(result => result.correct).length;
+  }
+
+  function showDailyQuestion() {
+    const box = document.getElementById("daily-box");
+    const total = daily.questions.length;
+    const index = daily.questions.findIndex((_, i) => !(i in daily.answered));
+    if (index === -1) {
+      const right = dailyPoints() / 100;
+      box.innerHTML = `<div class="card"><p><b>Done for today!</b> You got ${right} of ${total} right: ${dailyPoints()} points.</p>
+        <p class="muted">A new challenge appears tomorrow.</p></div>`;
+      return;
+    }
+    const question = daily.questions[index];
+    const options = question.options.map((option, i) =>
+      `<button class="option" data-index="${i}">${escapeHtml(option)}</button>`).join("");
+    box.innerHTML = `<p class="muted">Question ${index + 1} of ${total} · ${dailyPoints()} points</p>
+      <div class="card"><p><b>${escapeHtml(question.question)}</b></p>${options}<div id="daily-result"></div></div>`;
+    box.querySelectorAll(".option").forEach(button => button.onclick = () => answerDaily(index, button));
+  }
+
+  async function answerDaily(index, chosen) {
+    const buttons = document.querySelectorAll("#daily-box .option");
+    if (buttons[0].disabled) return;
+    buttons.forEach(button => button.disabled = true);
+    const response = await fetch("/daily/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: playerName(), day: daily.day, index: index, choice: Number(chosen.dataset.index) }),
+    });
+    const result = await response.json();
+    const resultBox = document.getElementById("daily-result");
+    if (!response.ok) { resultBox.innerHTML = `<p>Error: ${escapeHtml(result.detail)}</p>`; return; }
+    daily.answered[index] = result;
+    buttons.forEach(button => {
+      const i = Number(button.dataset.index);
+      if (i === result.answer) button.classList.add("correct");
+      else if (i === result.chosen) button.classList.add("wrong");
+    });
+    const last = Object.keys(daily.answered).length === daily.questions.length;
+    resultBox.innerHTML = sourceHtml(result.source, "Source: ") +
+      `<p><button onclick="showDailyQuestion()">${last ? "See your result" : "Next question"}</button></p>`;
+    loadLeaderboards();
+  }
+
+  // ---- Character cards (experimental) ----
+
+  async function showCard(event) {
+    event.preventDefault();
+    const name = document.getElementById("character").value.trim();
+    if (!name) return;
+    const box = document.getElementById("card-box");
+    box.innerHTML = '<p class="muted loading">Searching the Red Book of Westmarch... (can take up to a minute)</p>';
+    const response = await fetch("/card?name=" + encodeURIComponent(name));
+    const card = await response.json();
+    if (!response.ok) { box.innerHTML = `<p>Error: ${escapeHtml(JSON.stringify(card.detail))}</p>`; return; }
+    const rows = card.facts.map(fact =>
+      `<tr><th>${escapeHtml(fact.label)}</th><td>${escapeHtml(fact.value)} <sup class="muted">[${fact.source}]</sup></td></tr>`).join("");
+    const sources = card.sources.map(source =>
+      `<div class="source"><a href="${source.url}" target="_blank">[${source.id}] ${escapeHtml(source.title)} - ${escapeHtml(source.heading)}</a></div>`).join("");
+    const dropped = card.dropped ? ` · ${card.dropped} unverified fact${card.dropped > 1 ? "s" : ""} hidden` : "";
+    box.innerHTML = `<div class="card"><h2><a href="${card.url}" target="_blank">${escapeHtml(card.title)}</a></h2>
+      <p>${escapeHtml(card.summary)}</p>
+      ${rows ? `<table class="facts">${rows}</table>` : '<p class="muted">No facts could be verified.</p>'}
+      <details><summary class="muted">Sources (${card.sources.length})${dropped}</summary>${sources}</details></div>`;
+  }
+
+  // ---- Start ----
+
+  try { document.getElementById("name").value = localStorage.getItem("player-name") || ""; } catch (e) {}
+  loadLeaderboards();
+  setInterval(loadLeaderboards, 30000);
 </script>
 </body>
 </html>

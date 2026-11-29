@@ -33,22 +33,22 @@ def title_key(title):
     return key[4:] if key.startswith("the ") else key
 
 
-def pick_passage(retriever, topic=None, exclude=frozenset()):
+def pick_passage(retriever, topic=None, exclude=frozenset(), rng=random):
     def fresh(chunk):
         return is_good_passage(chunk) and title_key(chunk["title"]) not in exclude
 
     if topic:
         candidates = [hit for hit in retriever.search(topic, k=30) if fresh(hit)]
         if candidates:
-            return random.choice(candidates)
+            return rng.choice(candidates)
     for _ in range(100_000):
-        chunk = random.choice(retriever.chunks)
+        chunk = rng.choice(retriever.chunks)
         if fresh(chunk):
             return chunk
     raise ValueError("No new quiz passage found.")
 
 
-def parse_quiz(text):
+def parse_quiz(text, rng=random):
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
         return None
@@ -60,17 +60,26 @@ def parse_quiz(text):
     if "passage" in quiz["question"].lower():
         return None
     options = list(quiz["options"])
-    random.shuffle(options)
+    rng.shuffle(options)
     return {"question": quiz["question"], "options": options, "answer": options.index(correct)}
 
 
-def make_quiz(retriever, topic=None, attempts=5, exclude=()):
+def make_quiz(retriever, topic=None, attempts=5, exclude=(), rng=random):
     """exclude: titles already asked in this session, so subjects do not repeat."""
     exclude = {title_key(title) for title in exclude}
     for _ in range(attempts):
-        passage = pick_passage(retriever, topic, exclude)
-        quiz = parse_quiz(chat(SYSTEM_PROMPT, f"Passage from '{passage['title']}':\n{passage['text']}", temperature=0.7))
+        passage = pick_passage(retriever, topic, exclude, rng)
+        quiz = parse_quiz(chat(SYSTEM_PROMPT, f"Passage from '{passage['title']}':\n{passage['text']}", temperature=0.7), rng)
         if quiz:
             source = {"title": passage["title"], "heading": passage["heading"], "url": passage["url"], "snippet": passage["text"]}
             return {**quiz, "source": source}
     raise ValueError("The model did not return a valid quiz question.")
+
+
+def daily_quiz(retriever, day, count=10):
+    """The same passages for everyone on the same day: the random generator is seeded with the date."""
+    rng = random.Random(f"daily-{day}")
+    questions = []
+    while len(questions) < count:
+        questions.append(make_quiz(retriever, exclude=[q["source"]["title"] for q in questions], rng=rng))
+    return questions
