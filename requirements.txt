@@ -1,6 +1,3 @@
-requests
-mwparserfromhell
-tqdm
 fastapi==0.165.0
 uvicorn[standard]==0.54.0
 bm25s==0.3.16

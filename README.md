@@ -61,7 +61,7 @@ Any OpenAI-compatible endpoint works, configured with three environment variable
 | `LLM_MODEL`    | `qwen2.5:7b`                 |
 | `LLM_API_KEY`  | falls back to `HF_TOKEN`     |
 
-Hugging Face Inference Providers (used by the Docker image):
+Hugging Face Inference Providers:
 
 ```bash
 export LLM_BASE_URL=https://router.huggingface.co/v1 LLM_MODEL=Qwen/Qwen2.5-7B-Instruct HF_TOKEN=hf_...
@@ -152,8 +152,18 @@ from real-world pages (e.g. a documentary) that the wiki does not mark as such.
 
 ## Deployment
 
-The `Dockerfile` runs on a Hugging Face Docker Space (port 7860). The index is
-built during the image build. Set `HF_TOKEN` as a Space secret.
+The service runs locally and is shared through a
+[Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/),
+which gives a public URL without an account:
+
+```bash
+brew install cloudflared
+python app.py
+cloudflared tunnel --url http://localhost:8000
+```
+
+The printed `https://….trycloudflare.com` URL serves the web interface and the API
+for as long as both commands run. It changes on every restart.
 
 ## Data
 
