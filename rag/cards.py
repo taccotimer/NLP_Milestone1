@@ -49,8 +49,10 @@ def supporting_passage(value, passages):
     """Number of the first passage that contains most words of the value, or None."""
     words = content_words(value)
     for number, passage in enumerate(passages, 1):
-        text = passage["text"].casefold()
-        if not words or sum(word in text for word in words) / len(words) >= MIN_WORD_MATCH:
+        # Compare whole words, not substrings: "elf" in the raw text would also match
+        # "himself"/"herself", so "Race: Elf" would pass for almost any passage.
+        passage_words = set(content_words(passage["text"]))
+        if not words or sum(word in passage_words for word in words) / len(words) >= MIN_WORD_MATCH:
             return number
     return None
 

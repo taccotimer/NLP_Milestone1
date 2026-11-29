@@ -59,6 +59,8 @@ def parse_quiz(text, rng=random):
         return None
     if "passage" in quiz["question"].lower():
         return None
+    if len(set(quiz["options"])) != len(quiz["options"]):  # identical options: only one would count as right
+        return None
     options = list(quiz["options"])
     rng.shuffle(options)
     return {"question": quiz["question"], "options": options, "answer": options.index(correct)}

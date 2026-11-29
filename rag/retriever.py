@@ -10,7 +10,7 @@ from rag.corpus import ROOT, make_chunks, searchable_text
 INDEX_DIR = ROOT / "data" / "index"
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
-RRF_K = 60
+RRF_K = 60 # Reciprocal Rank Fusion Smoothing Parameter
 RERANK_MODEL = "BAAI/bge-reranker-base"
 RERANK_CANDIDATES = 30
 

@@ -159,6 +159,10 @@
       if (entry.score !== previous) { rank = index + 1; previous = entry.score; }
       const row = document.createElement("div");
       row.className = "board-row" + (entry.name === playerName() ? " me" : "");
+      // Names are typed by any player and shown to everyone: escapeHtml turns "<" and ">" into
+      // "&lt;" and "&gt;", so a name like <img src=x onerror=alert(1)> is displayed as text and
+      // never runs in other players' browsers. (The server's clean_name only removes commas,
+      // newlines and extra length, not HTML, so this line is the protection.)
       row.innerHTML = `<span>${rank}. ${escapeHtml(entry.name)}</span><span>${entry.score}</span>`;
       board.appendChild(row);
     });
